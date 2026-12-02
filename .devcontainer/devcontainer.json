@@ -3,6 +3,6 @@
   // Configuration distribuée de ce dépôt : télécharge l'image publiée sur ghcr.io.
   // Le modèle pour les dépôts d'élèves est exemples/devcontainer.json.
   // Tag épinglé, jamais `latest` : un tag publié ne change plus de contenu.
-  "image": "ghcr.io/stm32-arduino/nucleo-wb55-devcontainer:2026.12.2",
+  "image": "ghcr.io/stm32-arduino/nucleo-wb55-devcontainer:2026.12.3",
   "hostRequirements": { "cpus": 2 }
 }

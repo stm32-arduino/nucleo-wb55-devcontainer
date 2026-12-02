@@ -107,13 +107,13 @@ for p in includes + forced:
     assert Path(p).exists(), f"chemin inexistant : {p}"
 
 reel_includes = [Path(p) for p in includes if not p.startswith("${workspaceFolder}")]
-for entete in ("Arduino.h", "STM32duinoBLE.h", "Wire.h", "SPI.h"):
+for entete in ("Arduino.h", "variant_P_NUCLEO_WB55RG.h", "STM32duinoBLE.h", "Wire.h", "SPI.h"):
     assert any((d / entete).is_file() for d in reel_includes), f"en-tête introuvable : {entete}"
 assert any(Path(p).name == "Arduino.h" and Path(p).is_file() for p in forced)
 
 defines = set(cfg.get("defines") or [])
-for macro in ("STM32WB55xx", "ARDUINO_NUCLEO_WB55RG_P", "ARDUINO_ARCH_STM32"):
-    assert any(d == macro or d.startswith(macro + "=") for d in defines), f"macro absente : {macro}"
+for macro in ("STM32WB55xx", "STM32WB", "ARDUINO_ARCH_STM32"):
+    assert any(d == macro or d.startswith(macro + "=") for d in defines), f"macro absente : {macro} (présentes : {sorted(defines)})"
 PY
 ok "modèle IntelliSense C/C++ (/opt/nucleo/c_cpp_properties.json)"
 
