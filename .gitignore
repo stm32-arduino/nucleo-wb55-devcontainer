@@ -1,0 +1,4 @@
+.pio/
+.nucleo/
+__pycache__/
+*.pyc

@@ -1,0 +1,33 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{sh,bats}]
+indent_style = space
+indent_size = 2
+
+[.devcontainer/source/nucleo-*]
+indent_style = space
+indent_size = 4
+
+[.devcontainer/source/nucleo-historique.sh]
+indent_size = 2
+
+[tests/stubs/*]
+indent_style = space
+indent_size = 2
+
+[{*.py,Dockerfile}]
+indent_style = space
+indent_size = 4
+
+[*.{js,mjs,html,json,yml,yaml,cpp,h,ino}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false

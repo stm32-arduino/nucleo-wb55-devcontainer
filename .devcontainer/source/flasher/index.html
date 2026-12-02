@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Téléverser sur la P-NUCLEO-WB55</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 820px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.1rem; margin-top: 1.5rem; }
+    .bandeau { padding: 0.75rem 1rem; border-radius: 8px; background: #e8f1fb; color: #0f3a66; margin: 1rem 0; }
+    .encart { padding: 0.75rem 1rem; border-radius: 8px; background: #fff3cd; color: #664d03; margin: 1rem 0; }
+    .barre { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+    button, a.bouton, select, input {
+      font: inherit; padding: 0.45rem 0.85rem; border-radius: 6px;
+      border: 1px solid #888; background: Canvas; color: CanvasText;
+    }
+    button, a.bouton { cursor: pointer; text-decoration: none; }
+    button.primaire { background: #0d6efd; color: #fff; border-color: #0d6efd; }
+    button:disabled, a.bouton.desactive { opacity: 0.45; pointer-events: none; }
+    .statut { font-size: 0.92rem; opacity: 0.85; min-height: 1.4em; }
+    pre#console {
+      background: #111; color: #e8e8e8; padding: 0.9rem; border-radius: 8px;
+      height: 300px; overflow: auto; font-family: ui-monospace, monospace; font-size: 0.9rem;
+      white-space: pre-wrap;
+    }
+    form.envoi { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+    form.envoi input { flex: 1; }
+  </style>
+</head>
+<body>
+  <h1>Téléverser sur la P-NUCLEO-WB55</h1>
+  <div id="resume" class="bandeau">Chargement…</div>
+  <div id="encart-navigateur" class="encart" hidden></div>
+
+  <h2>1. Envoyer le programme sur la carte</h2>
+  <p>Branchez la carte par le port USB <strong>ST-LINK</strong> : elle apparaît comme un lecteur nommé <strong>NODE_WB55RG</strong>.</p>
+  <div class="barre">
+    <button id="btn-lecteur" type="button">Choisir le lecteur NODE_WB55RG</button>
+    <button id="btn-televerser" class="primaire" type="button" disabled>Téléverser</button>
+    <a id="btn-telecharger" class="bouton desactive" href="/firmware.bin" download="firmware.bin">Télécharger firmware.bin</a>
+  </div>
+  <div id="statut-flash" class="statut">Sélectionnez le lecteur NODE_WB55RG une fois, puis cliquez sur Téléverser (ou téléchargez firmware.bin pour le glisser dessus).</div>
+
+  <h2>2. Console série (ST-LINK VCP)</h2>
+  <div class="barre">
+    <label for="debit">Débit :</label>
+    <select id="debit">
+      <option value="115200" selected>115200 bauds</option>
+      <option value="9600">9600 bauds (exemples BLE)</option>
+    </select>
+    <button id="btn-serie-connecter" type="button">Connecter la console</button>
+    <button id="btn-serie-deconnecter" type="button" disabled>Déconnecter</button>
+    <button id="btn-effacer" type="button">Effacer</button>
+  </div>
+  <div id="statut-serie" class="statut">Console non connectée.</div>
+  <pre id="console"></pre>
+  <form id="form-envoi" class="envoi">
+    <input id="input-envoi" type="text" placeholder="Envoyer une ligne vers la carte (ex. b, g, r, 0)…" disabled>
+    <button type="submit">Envoyer</button>
+  </form>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

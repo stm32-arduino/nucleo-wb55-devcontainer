@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# nucleo-sauver : enregistre le travail avec git et l'envoie sur GitHub.
+set -euo pipefail
+
+# shellcheck source=nucleo-commun.sh disable=SC1091
+source "$(dirname "$0")/nucleo-commun.sh" 2>/dev/null || source /usr/local/lib/nucleo/nucleo-commun.sh
+
+usage() {
+    cat <<'EOT'
+Usage : nucleo-sauver ["message du commit"]
+
+Sauvegarde votre travail sur GitHub, sur la branche courante :
+  1. git add -A                     prend toutes vos modifications
+  2. git commit -m "<message>"      les enregistre (défaut : « sauvegarde »)
+  3. git push                       les envoie sur GitHub
+EOT
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
+
+racine=$(git rev-parse --show-toplevel 2>/dev/null) || die "Lancez nucleo-sauver dans votre projet (un dépôt git)."
+cd "$racine"
+
+if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; then
+    die "Un rebase est en cours : git rebase --abort, puis relancez nucleo-sauver."
+fi
+branche=$(git symbolic-ref --short -q HEAD || true)
+[ -n "$branche" ] \
+    || die "Vous n'êtes sur aucune branche (HEAD détachée) : revenez sur une branche (git switch main), puis relancez nucleo-sauver."
+
+run git add -A
+if git diff --cached --quiet; then
+    echo "  (rien de nouveau à enregistrer depuis le dernier commit)"
+else
+    run git commit -m "${1:-sauvegarde}" || die "Commit impossible (message ci-dessus) : travail non sauvegardé."
+fi
+
+if ! git remote get-url origin >/dev/null 2>&1; then
+    {
+        echo "✗ Ce Codespace n'est lié à aucun dépôt GitHub : le travail est enregistré ici, pas envoyé."
+        echo "  Pour le publier : Contrôle de code source (barre de gauche) → « Publish Branch »,"
+        echo "  ou « Publish to a new repository » depuis github.com/codespaces."
+    } >&2
+    exit 1
+fi
+
+echec_push="Le push a échoué : votre travail est enregistré dans le Codespace, pas sur GitHub.
+  Si ce Codespace est ouvert sur stm32-arduino/nucleo-wb55-starter, créez d'abord votre propre
+  dépôt avec « Use this template » → « Create a new repository ».
+  Si git indique « rejected » ou « fetch first » : lancez git pull, puis relancez nucleo-sauver."
+echec_auth="GitHub n'a pas pu vous identifier : votre travail est enregistré dans le Codespace, pas sur GitHub.
+  Lancez nucleo-sauver depuis le terminal de VS Code du Codespace (une session SSH n'a pas vos
+  identifiants), puis réessayez."
+sortie_push=$(mktemp)
+trap 'rm -f "$sortie_push"' EXIT
+if git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' >/dev/null 2>&1; then
+    commande_push=(git push)
+else
+    commande_push=(git push -u origin "$branche")
+fi
+statut_push=0
+run "${commande_push[@]}" 2>&1 | tee "$sortie_push" || statut_push=${PIPESTATUS[0]}
+if [ "$statut_push" -ne 0 ]; then
+    if grep -qE 'could not read Username|Authentication failed|terminal prompts disabled|Invalid username or token' "$sortie_push"; then
+        die "$echec_auth"
+    fi
+    die "$echec_push"
+fi
+
+echo
+echo "✅ Travail sauvegardé sur GitHub, branche $branche."

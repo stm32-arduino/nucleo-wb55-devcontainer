@@ -1,0 +1,74 @@
+#compdef nucleo-exemples nucleo-compiler nucleo-copier nucleo-televerser nucleo-sauver nucleo-serveur nucleo-intellisense
+# Complétion zsh des commandes nucleo-* avec descriptions en français.
+
+_nucleo_groupes() {
+  local base="${NUCLEO_EXEMPLES:-/opt/nucleo/exemples}"
+  local -a groupes
+  groupes=( "${base}"/*(-/N:t) )
+  (( ${#groupes} )) || return 1
+  _wanted groupes expl 'groupe (filtre insensible à la casse)' \
+    compadd -M 'm:{a-zA-Z}={A-Za-z} l:|=* r:|=*' -a groupes
+}
+
+_nucleo_exemples() {
+  local base="${NUCLEO_EXEMPLES:-/opt/nucleo/exemples}"
+  local -a exs
+  local d
+  for d in "${base}"/*/*(-/N); do
+    exs+=( "${d:h:t}/${d:t}" )
+  done
+  (( ${#exs} )) || return 1
+  _wanted exemples expl 'exemple GROUPE/Exemple (insensible à la casse)' \
+    compadd -M 'm:{a-zA-Z}={A-Za-z} r:|[/]=* l:|=* r:|=*' -a exs
+}
+
+_nucleo_serveur_actions() {
+  local -a actions
+  actions=(
+    'start:Démarrer le serveur de la page Téléverser (port 8080)'
+    'stop:Arrêter le serveur de la page Téléverser'
+    'status:Vérifier si le serveur tourne (0 si actif, 1 sinon)'
+  )
+  _describe -t actions 'action du serveur' actions
+}
+
+_nucleo() {
+  case "$service" in
+    nucleo-exemples)
+      _arguments -s \
+        '(- *)'{-h,--help}'[Afficher l'\''aide]' \
+        '1:groupe à filtrer (optionnel):_nucleo_groupes'
+      ;;
+    nucleo-compiler)
+      _arguments -s \
+        '(- *)'{-h,--help}'[Afficher l'\''aide]' \
+        '1:exemple GROUPE/Exemple (vide = votre programme src/):_nucleo_exemples'
+      ;;
+    nucleo-copier)
+      _arguments -s \
+        '(- *)'{-h,--help}'[Afficher l'\''aide]' \
+        '--remplacer[Écraser src/ même avec des modifications non sauvegardées]' \
+        '1:exemple GROUPE/Exemple à copier dans src/:_nucleo_exemples'
+      ;;
+    nucleo-televerser)
+      _arguments -s \
+        '(- *)'{-h,--help}'[Afficher l'\''aide]'
+      ;;
+    nucleo-sauver)
+      _arguments -s \
+        '(- *)'{-h,--help}'[Afficher l'\''aide]' \
+        '1:message de sauvegarde (entre guillemets, défaut \: « sauvegarde »): '
+      ;;
+    nucleo-serveur)
+      _arguments -s \
+        '(- *)'{-h,--help}'[Afficher l'\''aide]' \
+        '1:action:_nucleo_serveur_actions'
+      ;;
+    nucleo-intellisense)
+      _arguments -s \
+        '(- *)'{-h,--help}'[Afficher l'\''aide]'
+      ;;
+  esac
+}
+
+_nucleo "$@"

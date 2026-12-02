@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [ -n "${PIO_STUB_LOG:-}" ]; then
+  printf 'ARGS=%s\n' "$*" >> "$PIO_STUB_LOG"
+  printf 'PLATFORMIO_SRC_DIR=%s\n' "${PLATFORMIO_SRC_DIR:-}" >> "$PIO_STUB_LOG"
+fi
+if [ "${PIO_STUB_ECHEC:-0}" = 1 ]; then
+  echo "src/main.cpp:1:1: error: faux échec" >&2
+  exit 1
+fi
+mkdir -p .pio/build/nucleo_wb55rg_p
+printf 'BIN-%s' "${PLATFORMIO_SRC_DIR:-src}" > .pio/build/nucleo_wb55rg_p/firmware.bin

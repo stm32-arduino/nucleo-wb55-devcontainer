@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# nucleo-copier : copie un exemple dans src/ pour le modifier.
+set -euo pipefail
+
+# shellcheck source=nucleo-commun.sh disable=SC1091
+source "$(dirname "$0")/nucleo-commun.sh" 2>/dev/null || source /usr/local/lib/nucleo/nucleo-commun.sh
+
+usage() {
+    cat <<'EOT'
+Usage : nucleo-copier [--remplacer] GROUPE/Exemple
+
+Remplace le contenu de src/ par les fichiers de l'exemple (la liste :
+nucleo-exemples), pour que vous puissiez le modifier.
+Si src/ contient des modifications pas encore sauvegardées, la commande
+s'arrête : lancez nucleo-sauver d'abord, ou ajoutez --remplacer pour les
+écraser.
+EOT
+}
+
+remplacer=0
+exemple=""
+for a in "$@"; do
+    case "$a" in
+        -h|--help) usage; exit 0 ;;
+        --remplacer) remplacer=1 ;;
+        -*) die "Option inconnue : $a. Usage : nucleo-copier [--remplacer] GROUPE/Exemple" ;;
+        *) [ -z "$exemple" ] || die "Un seul exemple à la fois. Usage : nucleo-copier [--remplacer] GROUPE/Exemple"
+           exemple="$a" ;;
+    esac
+done
+[ -n "$exemple" ] || die "Indiquez l'exemple à copier. Usage : nucleo-copier [--remplacer] GROUPE/Exemple (la liste : nucleo-exemples)"
+
+racine=$(racine_depot) || die "Lancez nucleo-copier dans votre projet (un dossier qui contient platformio.ini)."
+cd "$racine"
+source_ex=$(dossier_exemple "$exemple")
+exemple=$(basename "$(dirname "$source_ex")")/$(basename "$source_ex")
+
+if [ "$remplacer" -eq 0 ] && git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "→ git status --porcelain -- src"
+    modifs=$(git status --porcelain -- src)
+    if [ -n "$modifs" ]; then
+        die "src/ contient des modifications pas encore sauvegardées : lancez nucleo-sauver d'abord, ou nucleo-copier --remplacer $exemple pour les écraser."
+    fi
+fi
+
+rm -rf src
+mkdir src
+tar -C "$source_ex" --exclude='*.ino.cpp' -cf - . | tar -C src -xf -
+echo "✅ $exemple copié dans src/"

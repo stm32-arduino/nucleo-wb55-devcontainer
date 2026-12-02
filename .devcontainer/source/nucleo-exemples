@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# nucleo-exemples : liste les exemples disponibles pour la P-NUCLEO-WB55.
+set -euo pipefail
+
+# shellcheck source=nucleo-commun.sh disable=SC1091
+source "$(dirname "$0")/nucleo-commun.sh" 2>/dev/null || source /usr/local/lib/nucleo/nucleo-commun.sh
+
+usage() {
+    cat <<'EOT'
+Usage : nucleo-exemples [filtre]
+
+Affiche les exemples disponibles, un par ligne, sous la forme GROUPE/Exemple.
+Le filtre est une partie du nom du groupe, sans tenir compte de la casse
+(par exemple : nucleo-exemples ble).
+Pour en compiler un : nucleo-compiler GROUPE/Exemple.
+EOT
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
+[ "$#" -le 1 ] || die "Trop d'arguments. Usage : nucleo-exemples [filtre]"
+
+filtre="${1:-}"
+filtre_min="${filtre,,}"
+liste=$(
+    for d in "$NUCLEO_EXEMPLES"/*/*/; do
+        [ -d "$d" ] || continue
+        d=${d%/}
+        ex="${d##*/}"; rest=${d%/*}; comp="${rest##*/}"
+        case "${comp,,}" in *"$filtre_min"*) printf '%s/%s\n' "$comp" "$ex" ;; esac
+    done | LC_ALL=C sort
+)
+[ -n "$liste" ] || die "Aucun exemple pour « $filtre »."
+printf '%s\n' "$liste"

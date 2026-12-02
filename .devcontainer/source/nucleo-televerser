@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# nucleo-televerser : prépare le téléversement du programme compilé vers la carte.
+set -euo pipefail
+
+# shellcheck source=nucleo-commun.sh disable=SC1091
+source "$(dirname "$0")/nucleo-commun.sh" 2>/dev/null || source /usr/local/lib/nucleo/nucleo-commun.sh
+
+usage() {
+    cat <<'EOT'
+Usage : nucleo-televerser
+
+Prépare l'envoi du dernier programme compilé (nucleo-compiler) vers la
+P-NUCLEO-WB55. Deux méthodes, au choix :
+  1. la page « Téléverser » : copie sur le lecteur NODE_WB55RG et console série
+     Web Serial (Chrome ou Edge) ;
+  2. le glisser-déposer : clic droit sur .nucleo/firmware.bin → Download,
+     puis glissez le fichier sur le lecteur NODE_WB55RG.
+EOT
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
+
+racine=$(racine_depot) || die "Lancez nucleo-televerser dans votre projet (un dossier avec platformio.ini)."
+cd "$racine"
+[ -f .nucleo/firmware.json ] || die "Aucun programme compilé : lancez nucleo-compiler"
+
+nucleo-serveur start
+
+port="${NUCLEO_PORT:-8080}"
+secours_env_codespaces
+if [ -n "${CODESPACE_NAME:-}" ] && [ -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]; then
+    adresse="https://${CODESPACE_NAME}-${port}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/"
+else
+    adresse="http://localhost:${port}/"
+fi
+
+cat <<EOT
+
+Deux façons d'envoyer le programme sur la P-NUCLEO-WB55 :
+
+  Méthode 1 : la page Téléverser (copie sur NODE_WB55RG + console série)
+    Ouvrez cette adresse dans un onglet de Chrome ou d'Edge :
+    $adresse
+
+  Méthode 2 : le glisser-déposer
+    Clic droit sur .nucleo/firmware.bin → Download,
+    puis glissez le fichier sur le lecteur NODE_WB55RG.
+EOT

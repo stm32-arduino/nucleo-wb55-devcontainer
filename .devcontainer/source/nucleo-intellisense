@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# nucleo-intellisense : installe .vscode/c_cpp_properties.json depuis l'image.
+set -euo pipefail
+
+# shellcheck source=nucleo-commun.sh disable=SC1091
+source "$(dirname "$0")/nucleo-commun.sh" 2>/dev/null || source /usr/local/lib/nucleo/nucleo-commun.sh
+
+usage() {
+    cat <<'EOT'
+Usage : nucleo-intellisense
+
+Installe ou met à jour .vscode/c_cpp_properties.json à la racine du projet
+P-NUCLEO-WB55 pour activer IntelliSense C/C++ (Arduino, STM32duino,
+STM32duinoBLE) hors ligne.
+
+Ne fait rien (sortie 0) dans un dossier sans platformio.ini, et n'écrase pas un
+c_cpp_properties.json personnalisé par l'utilisateur.
+EOT
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
+[ "$#" -eq 0 ] || die "Trop d'arguments. Usage : nucleo-intellisense"
+
+racine=$(racine_depot) || exit 0
+cd "$racine"
+
+modele="${NUCLEO_CPP_PROPERTIES:-/opt/nucleo/c_cpp_properties.json}"
+[ -r "$modele" ] || die "Modèle IntelliSense introuvable : $modele"
+
+cible=".vscode/c_cpp_properties.json"
+
+if [ -f "$cible" ]; then
+    est_nucleo=$(python3 - "$cible" <<'PY'
+import json, sys
+try:
+    data = json.load(open(sys.argv[1], encoding="utf-8"))
+    configs = data.get("configurations") or []
+    print("oui" if configs and configs[0].get("name") == "Nucleo-WB55" else "non")
+except Exception:
+    print("non")
+PY
+    )
+    if [ "$est_nucleo" != "oui" ]; then
+        exit 0
+    fi
+fi
+
+mkdir -p .vscode
+cp "$modele" "${cible}.tmp"
+mv "${cible}.tmp" "$cible"
+
+if git rev-parse --git-dir >/dev/null 2>&1; then
+    if ! git check-ignore -q "$cible" 2>/dev/null; then
+        exclude=$(git rev-parse --git-path info/exclude)
+        mkdir -p "$(dirname "$exclude")"
+        if [ ! -f "$exclude" ] || ! grep -qxF "$cible" "$exclude"; then
+            printf '%s\n' "$cible" >> "$exclude"
+        fi
+    fi
+fi

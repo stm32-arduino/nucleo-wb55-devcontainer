@@ -1,0 +1,12 @@
+👋 Bienvenue dans votre Codespace P-NUCLEO-WB55 (Arduino).
+
+📚 nucleo-exemples liste les exemples disponibles ; nucleo-exemples ble ne montre que ceux du Bluetooth.
+🔨 nucleo-compiler compile votre programme (le dossier src/) ; avec nucleo-compiler Base/Blink, il compile un exemple tel quel.
+📋 nucleo-copier Base/Blink copie un exemple dans src/ pour que vous le modifiiez.
+🚀 nucleo-televerser prépare l'envoi du programme compilé vers la carte, au choix :
+   - la page « Téléverser » (Chrome ou Edge) : copie sur le lecteur NODE_WB55RG et console série Web Serial ;
+   - le glisser-déposer de .nucleo/firmware.bin sur le lecteur NODE_WB55RG.
+💾 nucleo-sauver sauvegarde votre travail sur GitHub.
+💡 Appuyez sur Tab après une commande nucleo-* pour voir ses options et exemples.
+⏹️ En fin de séance, arrêtez le Codespace (indicateur « Codespaces » en bas à gauche, puis Stop Current Codespace) :
+   un Codespace allumé consomme votre quota.

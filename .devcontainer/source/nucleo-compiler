@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# nucleo-compiler : compile le programme (ou un exemple) pour la P-NUCLEO-WB55.
+set -euo pipefail
+
+# shellcheck source=nucleo-commun.sh disable=SC1091
+source "$(dirname "$0")/nucleo-commun.sh" 2>/dev/null || source /usr/local/lib/nucleo/nucleo-commun.sh
+
+usage() {
+    cat <<'EOT'
+Usage : nucleo-compiler [GROUPE/Exemple]
+
+Sans argument, compile votre programme (le dossier src/).
+Avec un argument, compile cet exemple tel quel, sans toucher à src/
+(la liste : nucleo-exemples).
+
+Si la compilation réussit, firmware.bin est prêt dans .nucleo/ : lancez
+nucleo-televerser pour l'envoyer sur la carte. Si elle échoue, le dernier
+firmware.bin reste en place.
+EOT
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
+[ "$#" -le 1 ] || die "Trop d'arguments. Usage : nucleo-compiler [GROUPE/Exemple]"
+
+racine=$(racine_depot) || die "Lancez nucleo-compiler dans votre projet (un dossier qui contient platformio.ini)."
+cd "$racine"
+
+programme=src
+if [ "$#" -eq 1 ]; then
+    PLATFORMIO_SRC_DIR=$(dossier_exemple "$1")
+    export PLATFORMIO_SRC_DIR
+    programme=$(basename "$(dirname "$PLATFORMIO_SRC_DIR")")/$(basename "$PLATFORMIO_SRC_DIR")
+fi
+
+run pio run -e nucleo_wb55rg_p \
+    || die "La compilation a échoué : corrigez la première erreur ci-dessus (fichier:ligne). Le dernier firmware.bin n'a pas changé."
+
+mkdir -p .nucleo
+taille=$(stat -c %s .pio/build/nucleo_wb55rg_p/firmware.bin)
+cp .pio/build/nucleo_wb55rg_p/firmware.bin .nucleo/firmware.bin.tmp
+mv .nucleo/firmware.bin.tmp .nucleo/firmware.bin
+printf '{"programme": "%s", "date": "%s", "taille": %s}\n' \
+    "$programme" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$taille" > .nucleo/firmware.json.tmp
+mv .nucleo/firmware.json.tmp .nucleo/firmware.json
+
+echo
+echo "✅ $programme compilé : firmware.bin prêt (nucleo-televerser pour l'envoyer sur la carte)"

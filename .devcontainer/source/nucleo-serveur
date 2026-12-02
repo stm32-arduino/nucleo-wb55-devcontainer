@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# nucleo-serveur : démarre, arrête ou interroge le serveur de la page Téléverser.
+set -euo pipefail
+
+# shellcheck source=nucleo-commun.sh disable=SC1091
+source "$(dirname "$0")/nucleo-commun.sh" 2>/dev/null || source /usr/local/lib/nucleo/nucleo-commun.sh
+
+usage() {
+    cat <<'EOT'
+Usage : nucleo-serveur start|stop|status
+
+Gère le serveur qui affiche la page « Téléverser » (port 8080 par défaut).
+  start    lance le serveur en arrière-plan (sans effet s'il tourne déjà)
+  stop     l'arrête
+  status   sort avec 0 s'il tourne, avec 1 sinon
+EOT
+}
+
+pidfile="${NUCLEO_PID:-/tmp/nucleo-serveur.pid}"
+
+script_serveur() {
+    local d
+    d="$(dirname "$0")"
+    if [ -n "${NUCLEO_SERVEUR_PY:-}" ]; then printf '%s\n' "$NUCLEO_SERVEUR_PY"
+    elif [ -f "$d/nucleo_serveur.py" ]; then printf '%s\n' "$d/nucleo_serveur.py"
+    else printf '%s\n' /usr/local/lib/nucleo/nucleo_serveur.py
+    fi
+}
+
+tourne() {
+    local pid
+    [ -f "$pidfile" ] || return 1
+    pid=$(cat "$pidfile" 2>/dev/null) || return 1
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    [ -r "/proc/$pid/cmdline" ] && tr '\0' ' ' < "/proc/$pid/cmdline" | grep -q nucleo_serveur
+}
+
+case "${1:-}" in
+    -h|--help) usage ;;
+    start)
+        if tourne; then
+            echo "Le serveur tourne déjà."
+            exit 0
+        fi
+        racine=$(racine_depot) || die "Lancez nucleo-serveur dans votre projet (un dossier avec platformio.ini)."
+        cd "$racine"
+        export NUCLEO_DEPOT="$racine"
+        rm -f "$pidfile"
+        setsid nohup python3 "$(script_serveur)" >"${NUCLEO_LOG:-/tmp/nucleo-serveur.log}" 2>&1 </dev/null &
+        pid=$!
+        echo "$pid" > "$pidfile"
+        port="${NUCLEO_PORT:-8080}"
+        pret=0
+        for _ in $(seq 50); do
+            kill -0 "$pid" 2>/dev/null || break
+            if python3 - "$port" 2>/dev/null <<'PY'
+import sys, urllib.request, urllib.error
+try:
+    urllib.request.urlopen("http://127.0.0.1:%s/" % sys.argv[1], timeout=1)
+except urllib.error.HTTPError:
+    pass
+PY
+            then pret=1; break; fi
+            sleep 0.1
+        done
+        if [ "$pret" -ne 1 ]; then
+            kill "$pid" 2>/dev/null || true
+            rm -f "$pidfile"
+            die "Le serveur n'a pas démarré (port $port). Voir le journal : ${NUCLEO_LOG:-/tmp/nucleo-serveur.log}"
+        fi
+        echo "Serveur lancé (port $port)."
+        ;;
+    stop)
+        if tourne; then
+            pid=$(cat "$pidfile")
+            kill "$pid" 2>/dev/null || true
+            for _ in $(seq 30); do
+                [ -r "/proc/$pid/cmdline" ] || break
+                sleep 0.1
+            done
+            echo "Serveur arrêté."
+        fi
+        rm -f "$pidfile"
+        ;;
+    status)
+        tourne
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
